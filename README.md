@@ -1,29 +1,34 @@
 # Jana Srour — Portfolio
 
-Welcome to my personal portfolio website, built with **Django** and designed to showcase my work, projects, and skills in engineering, development, and design.
+Welcome to my personal portfolio website, built with **Django** to showcase my professional background, projects, skills, and work in engineering, software development, and design.
 
-🟣 **Live Site:** [https://janasrour.onrender.com/](https://janasrour.onrender.com/)
+🟣 **Live Website:** [janasrour.onrender.com](https://janasrour.onrender.com/)
 
 ---
 
 ## Overview
 
-This portfolio serves as a central place to present my professional profile, highlight selected projects from GitHub, and share my published mobile apps.  
+This portfolio serves as a central place to present my professional profile, highlight selected projects from GitHub, and showcase my published mobile applications.
+
 It also includes a contact form for direct communication and a modern design that reflects my personal branding.
 
-All dynamic content — including education, experience, projects, and skills — is managed through a **PostgreSQL database**, providing efficient, secure, and scalable data handling.
+## Features
 
----
+- Professional profile and personal introduction
+- Education and experience sections
+- Dynamic projects and skills
+- GitHub project integration
+- Published mobile applications
+- Contact form
+- Django admin panel for content management
 
 ## Tech Stack
 
-- **Backend Framework:** Django  
-- **Database:** PostgreSQL  
-- **Frontend:** HTML, CSS, JavaScript  
-- **Deployment:** Render.com  
-- **Integrations:** GitHub API, Google Play Store  
-
----
+- **Backend:** Django
+- **Database:** PostgreSQL (Neon)
+- **Frontend:** HTML, CSS, JavaScript
+- **Deployment:** Render
+- **Integrations:** GitHub API, Google Play Store
 
 ## Purpose
 
@@ -31,10 +36,8 @@ The portfolio was created to professionally represent my skills and projects, al
 
 ---
 
-## Live Demo
+## Author
 
-👉 Visit the live version at [**https://janasrour.onrender.com/**](https://janasrour.onrender.com/)
+**Jana Srour**
 
----
-
-© 2025 Jana Srour. All rights reserved.
+© 2026 Jana Srour. All rights reserved.

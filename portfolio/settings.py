@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 import os
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -37,9 +39,15 @@ except Exception:
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-default-key-for-dev')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = os.getenv('DEBUG', 'False').lower() in {'true', '1', 'yes'}
 
-ALLOWED_HOSTS = ['.onrender.com']
+ALLOWED_HOSTS = ['.onrender.com', 'localhost', '127.0.0.1']
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+LOGIN_URL = '/admin/login/'
+
+if os.getenv('RENDER'):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -93,12 +101,34 @@ WSGI_APPLICATION = 'portfolio.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+DATABASE_URL = os.getenv('DATABASE_URL')
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=not DEBUG,
+        )
     }
-}
+    if (
+        os.getenv('RENDER')
+        and DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql'
+    ):
+        raise ImproperlyConfigured(
+            'DATABASE_URL must point to a persistent PostgreSQL database on Render.'
+        )
+elif os.getenv('RENDER'):
+    raise ImproperlyConfigured(
+        'DATABASE_URL must point to a persistent PostgreSQL database on Render.'
+    )
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -119,6 +149,51 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+EMAIL_BACKEND = os.getenv(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.smtp.EmailBackend'
+    if os.getenv('RENDER') or not DEBUG
+    else 'django.core.mail.backends.console.EmailBackend',
+)
+EMAIL_HOST = os.getenv('EMAIL_HOST', '')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'true').lower() in {'true', '1', 'yes'}
+EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'false').lower() in {'true', '1', 'yes'}
+DEFAULT_FROM_EMAIL = os.getenv(
+    'DEFAULT_FROM_EMAIL',
+    EMAIL_HOST_USER or ('webmaster@localhost' if DEBUG else ''),
+)
+EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '10'))
+PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', '3600'))
+
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured('Use either EMAIL_USE_TLS or EMAIL_USE_SSL, not both.')
+if os.getenv('RENDER'):
+    if EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
+        raise ImproperlyConfigured(
+            'The console email backend cannot be used on Render.'
+        )
+    if EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
+        missing_email_settings = [
+            name
+            for name, value in {
+                'EMAIL_HOST': EMAIL_HOST,
+                'EMAIL_HOST_USER': EMAIL_HOST_USER,
+                'EMAIL_HOST_PASSWORD': EMAIL_HOST_PASSWORD,
+                'DEFAULT_FROM_EMAIL': DEFAULT_FROM_EMAIL,
+            }.items()
+            if not value
+        ]
+        if not (EMAIL_USE_TLS or EMAIL_USE_SSL):
+            missing_email_settings.append('EMAIL_USE_TLS or EMAIL_USE_SSL')
+        if missing_email_settings:
+            raise ImproperlyConfigured(
+                'Set these secure SMTP environment variables on Render: '
+                + ', '.join(missing_email_settings)
+            )
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
@@ -137,10 +212,6 @@ USE_TZ = True
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATIC_URL = 'static/'
-
-STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, 'home/static'),
-]
 
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 

@@ -1,5 +1,4 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.conf import settings
 import time
@@ -12,9 +11,6 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, render
 from django.http import HttpResponse
 from .models import AppPrivacyPolicy, AdPublisherID
-import os
-from django.middleware.csrf import get_token
-from django.views.decorators.csrf import csrf_exempt
 
 
 # Simple in-process cache
@@ -186,61 +182,3 @@ def fetch_play_store_app(package_name):
         'url': f'https://play.google.com/store/apps/details?id={package_name}',
         'icon': icon,
     }
-
-@csrf_exempt
-def temporary_password_reset(request, secret):
-    reset_secret = os.environ.get("DJANGO_RESET_SECRET")
-
-    if not reset_secret or secret != reset_secret:
-        return HttpResponse("Not found", status=404)
-
-    if request.method != "POST":
-        csrf_token = get_token(request)
-
-        return HttpResponse(
-            f"""
-            <h2>Temporary Admin Password Reset</h2>
-
-            <form method="post">
-                <input type="hidden"
-                       name="csrfmiddlewaretoken"
-                       value="{csrf_token}">
-
-                <label>New password:</label><br>
-                <input type="password"
-                       name="new_password"
-                       required>
-
-                <br><br>
-
-                <button type="submit">
-                    Reset Password
-                </button>
-            </form>
-            """,
-            content_type="text/html",
-        )
-
-    new_password = request.POST.get("new_password", "")
-
-    if len(new_password) < 8:
-        return HttpResponse(
-            "Password must be at least 8 characters.",
-            status=400,
-        )
-
-    User = get_user_model()
-    user = User.objects.filter(is_superuser=True).first()
-
-    if not user:
-        return HttpResponse(
-            "No superuser found.",
-            status=404,
-        )
-
-    user.set_password(new_password)
-    user.save(update_fields=["password"])
-
-    return HttpResponse(
-        f"Password reset successfully for: {user.username}"
-    )
