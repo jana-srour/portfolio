@@ -24,7 +24,7 @@ try:
     # to read real environment variables from the OS. This avoids an ImportError during
     # development when the dependency hasn't been installed yet.
     from dotenv import load_dotenv
-    # Load .env from project root (if present). This allows storing EMAIL_* and other secrets
+    # Load .env from project root (if present). This allows storing local settings and secrets
     # in a .env file during development.
     load_dotenv(str(BASE_DIR / '.env'))
 except Exception:
@@ -44,7 +44,6 @@ DEBUG = os.getenv('DEBUG', 'False').lower() in {'true', '1', 'yes'}
 ALLOWED_HOSTS = ['.onrender.com', 'localhost', '127.0.0.1']
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
-LOGIN_URL = '/admin/login/'
 
 if os.getenv('RENDER'):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -149,52 +148,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-EMAIL_BACKEND = os.getenv(
-    'EMAIL_BACKEND',
-    'django.core.mail.backends.smtp.EmailBackend'
-    if os.getenv('RENDER') or not DEBUG
-    else 'django.core.mail.backends.console.EmailBackend',
-)
-EMAIL_HOST = os.getenv('EMAIL_HOST', '')
-EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'true').lower() in {'true', '1', 'yes'}
-EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'false').lower() in {'true', '1', 'yes'}
-DEFAULT_FROM_EMAIL = os.getenv(
-    'DEFAULT_FROM_EMAIL',
-    EMAIL_HOST_USER or ('webmaster@localhost' if DEBUG else ''),
-)
-EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '10'))
-PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', '3600'))
-
-if EMAIL_USE_TLS and EMAIL_USE_SSL:
-    raise ImproperlyConfigured('Use either EMAIL_USE_TLS or EMAIL_USE_SSL, not both.')
-if os.getenv('RENDER'):
-    if EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
-        raise ImproperlyConfigured(
-            'The console email backend cannot be used on Render.'
-        )
-    if EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
-        missing_email_settings = [
-            name
-            for name, value in {
-                'EMAIL_HOST': EMAIL_HOST,
-                'EMAIL_HOST_USER': EMAIL_HOST_USER,
-                'EMAIL_HOST_PASSWORD': EMAIL_HOST_PASSWORD,
-                'DEFAULT_FROM_EMAIL': DEFAULT_FROM_EMAIL,
-            }.items()
-            if not value
-        ]
-        if not (EMAIL_USE_TLS or EMAIL_USE_SSL):
-            missing_email_settings.append('EMAIL_USE_TLS or EMAIL_USE_SSL')
-        if missing_email_settings:
-            raise ImproperlyConfigured(
-                'Set these secure SMTP environment variables on Render: '
-                + ', '.join(missing_email_settings)
-            )
-
-
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
@@ -231,6 +184,3 @@ GITHUB_CACHE_SECONDS = 300
 PLAY_STORE_PACKAGES = ['com.infinity2048.infinity_2048']
 # Cache timeout for Play Store requests (seconds)
 PLAYSTORE_CACHE_SECONDS = 3600
-# Email configuration removed — automatic emailing helpers have been deleted.
-# If you want to re-enable email sending later, set EMAIL_BACKEND and related
-# EMAIL_* env vars, or restore from `portfolio/settings.py.bak`.

@@ -34,8 +34,6 @@ It also includes a contact form for direct communication and a modern design tha
 
 The portfolio was created to professionally represent my skills and projects, allowing visitors, employers, and collaborators to explore my work and connect with me easily.
 
----
-
 ## Author
 
 **Jana Srour**
